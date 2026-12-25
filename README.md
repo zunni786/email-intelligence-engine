@@ -11,6 +11,17 @@ SMTP verification probes, and (optionally) Google Gemini API calls go out to the
 
 The Vercel deployment is a static project showcase (landing page, real dashboard screenshots, API reference and setup guide). The scanner itself is local-first: it needs local MongoDB, Playwright Chromium, outbound SMTP port 25 and long-running background jobs, so run the engine on your own machine (or a container/VPS worker with `MONGO_URI` pointing at MongoDB Atlas).
 
+## Free Remote Access via Tailscale (tailnet-only)
+
+The engine stays local, but you can open the full dashboard from your phone or laptop anywhere for free through [Tailscale](https://tailscale.com/) (private VPN, free Personal plan). Only devices signed in to your own tailnet can reach it — it is **not** exposed to the public internet.
+
+- **Dashboard URL (with Tailscale connected):** http://email-engine.tail639e77.ts.net/
+- **How it works on this PC:** Tailscale runs as a Windows service and `tailscale serve --bg --http=80 8000` proxies your tailnet to `http://127.0.0.1:8000`. The FastAPI server itself still binds to loopback only.
+- **On your phone or another laptop:** install the Tailscale app, sign in with the same Tailscale account used on this PC, turn the VPN switch ON, then open the URL above in any browser.
+- **Auto-start:** the Windows scheduled task `EII Email Intelligence Engine` runs `scripts/start_engine.ps1` at logon and every 5 minutes. It starts the server only when `http://127.0.0.1:8000/api/health` is not answering, and writes logs to `%TEMP%\eii_logs\engine.*.log`.
+- **Keep it reachable:** the PC must stay powered on and awake (set sleep to Never while plugged in), with the MongoDB and Tailscale services running.
+- **Turn remote access off:** `tailscale serve --http=80 off` and `Disable-ScheduledTask -TaskName "EII Email Intelligence Engine"`.
+
 ## Features
 
 - **6-stage pipeline per domain**: deep crawl + PDFs -> OSINT (Wayback, crt.sh, subdomains, GitHub, dorking) -> Gemini AI analysis -> email permutation -> live SMTP verification -> MongoDB save.
