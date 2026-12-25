@@ -519,7 +519,8 @@
       .brand-sub { display: none; }
       .brand-name { font-size: 15px; }
       .brand-mark { width: 36px; height: 36px; }
-      .nav-actions .btn-ghost { display: none; }
+      .brand { gap: 9px; min-width: 0; }
+      .nav-actions .btn-ghost, .nav-actions .btn-primary { display: none; }
       .feature-grid, .pipeline { grid-template-columns: minmax(0, 1fr); }
       .hero-cta .btn { flex: 1 1 auto; }
       .cta-band .hero-cta { width: 100%; }
@@ -527,6 +528,10 @@
       .stats { border-radius: var(--radius-md); }
       .stat { padding: 16px 15px; }
       .code-card pre { font-size: 11.5px; }
+    }
+    @media (max-width: 380px) {
+      .brand-name { font-size: 13.5px; }
+      .brand-mark { width: 34px; height: 34px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
