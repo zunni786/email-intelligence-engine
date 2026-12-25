@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Email Intelligence Engine — Local-first email discovery &amp; SMTP verification</title>
+  <meta name="description" content="Turn a domain into a verified, decision-maker-ready contact list. Deep crawl, OSINT, Gemini analysis, smart permutation and live SMTP verification in a free, local-first FastAPI dashboard.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Email Intelligence Engine — Every inbox, traced from the open web.">
+  <meta property="og:description" content="Free, local-first email discovery, enrichment and live SMTP verification with a FastAPI dashboard, Playwright crawler, MongoDB Smart Cache and Gemini AI.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1118'/%3E%3Cpath d='M14 20h36v24H14z' fill='none' stroke='%235eead4' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='m15 22 17 13 17-13' fill='none' stroke='%235eead4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --font-body: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --bg: #070b10;
+      --surface: #0d131c;
+      --surface-2: #111925;
+      --surface-3: #162131;
+      --border: #1e2a3a;
+      --border-strong: #2b3b50;
+      --text: #e8eef6;
+      --text-soft: #c7d2e0;
+      --muted: #8c9bb0;
+      --faint: #617086;
+      --accent: #5eead4;
+      --accent-strong: #2dd4bf;
+      --accent-ink: #042f2a;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-line: rgba(94, 234, 212, 0.34);
+      --blue: #7dd3fc;
+      --blue-soft: rgba(56, 189, 248, 0.13);
+      --blue-line: rgba(125, 211, 252, 0.32);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.13);
+      --green-line: rgba(74, 222, 128, 0.34);
+      --yellow: #facc15;
+      --yellow-soft: rgba(250, 204, 21, 0.13);
+      --red: #fb7185;
+      --red-soft: rgba(251, 113, 133, 0.13);
+      --red-line: rgba(251, 113, 133, 0.34);
+      --violet: #c4b5fd;
+      --violet-soft: rgba(167, 139, 250, 0.15);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-xl: 26px;
+      --pill: 999px;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      --max: 1180px;
+      --gutter: clamp(18px, 4vw, 36px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; overflow-x: clip; background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text);
+      overflow-x: clip;
+      background:
+        radial-gradient(1000px 520px at 8% -8%, rgba(45, 212, 191, 0.13), transparent 65%),
+        radial-gradient(900px 480px at 98% -2%, rgba(251, 191, 36, 0.07), transparent 68%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    h1, h2, h3, h4, p { margin: 0; }
+    code, pre, .mono { font-family: var(--font-mono); }
+    ::selection { background: rgba(94, 234, 212, 0.28); color: #fff; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+
+    /* ---------- Header ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      border-bottom: 1px solid rgba(30, 42, 58, 0.72);
+      background: rgba(7, 11, 16, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      min-height: 68px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      width: 40px; height: 40px; flex: none; display: grid; place-items: center;
+      border-radius: 12px; border: 1px solid var(--accent-line);
+      background: linear-gradient(180deg, rgba(45, 212, 191, 0.18), rgba(13, 19, 28, 0.9));
+      box-shadow: 0 0 26px rgba(45, 212, 191, 0.14);
+    }
+    .brand-name { display: block; font-weight: 700; font-size: 16.5px; letter-spacing: -0.01em; white-space: nowrap; }
+    .brand-sub { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+    .nav { display: flex; align-items: center; gap: 4px; }
+    .nav a.nav-link {
+      padding: 8px 11px; border-radius: 9px; font-size: 13.5px; font-weight: 500;
+      color: var(--muted); transition: color 140ms ease, background-color 140ms ease;
+    }
+    .nav a.nav-link:hover { color: var(--text); background: var(--surface-2); }
+    .nav-actions { display: inline-flex; align-items: center; gap: 8px; }
+    .menu-btn {
+      display: none; width: 40px; height: 40px; align-items: center; justify-content: center;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent;
+      font-size: 14px; font-weight: 650; letter-spacing: -0.005em; white-space: nowrap;
+      transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .btn svg { flex: none; }
+    .btn-primary {
+      color: var(--accent-ink);
+      background: linear-gradient(180deg, #7ef3e2, var(--accent) 55%, var(--accent-strong));
+      box-shadow: 0 10px 28px rgba(45, 212, 191, 0.24);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(45, 212, 191, 0.32); }
+    .btn-secondary { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: var(--surface-3); border-color: rgba(94, 234, 212, 0.36); }
+    .btn-ghost { color: var(--text-soft); background: transparent; border-color: var(--border); }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+
+    /* ---------- Hero ---------- */
+    .hero { position: relative; padding: clamp(46px, 7vw, 92px) 0 30px; }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+      background-image:
+        linear-gradient(rgba(94, 234, 212, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(94, 234, 212, 0.045) 1px, transparent 1px);
+      background-size: 58px 58px;
+      mask-image: radial-gradient(720px 420px at 50% 0%, rgba(0, 0, 0, 0.75), transparent 78%);
+      -webkit-mask-image: radial-gradient(720px 420px at 50% 0%, rgba(0, 0, 0, 0.75), transparent 78%);
+    }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: clamp(30px, 5vw, 62px); align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px 6px 9px;
+      border-radius: var(--pill); border: 1px solid var(--accent-line); background: var(--accent-soft);
+      color: var(--accent); font-size: 11.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.16); }
+    .hero h1 {
+      margin-top: 20px;
+      font-size: clamp(40px, 5.4vw, 68px);
+      line-height: 1.02; letter-spacing: -0.045em; font-weight: 760;
+      text-wrap: balance;
+    }
+    .grad-text {
+      background: linear-gradient(100deg, #9ff7ea 0%, var(--accent) 42%, #7dd3fc 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-lead { margin-top: 20px; max-width: 560px; color: var(--text-soft); font-size: clamp(15.5px, 1.5vw, 17.5px); line-height: 1.65; }
+    .hero-lead strong { color: var(--text); font-weight: 620; }
+    .hero-cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 11px; }
+    .hero-meta { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 12.5px; }
+    .hero-meta span { display: inline-flex; align-items: center; gap: 7px; }
+    .tick { width: 14px; height: 14px; color: var(--accent); flex: none; }
+
+    /* Browser frame for hero screenshot */
+    .browser-frame {
+      position: relative; border-radius: 18px; border: 1px solid var(--border-strong);
+      background: #0a1019; overflow: hidden; box-shadow: var(--shadow), 0 0 0 1px rgba(94, 234, 212, 0.06) inset;
+    }
+    .browser-frame::after {
+      content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(140deg, rgba(94, 234, 212, 0.28), transparent 30%, transparent 70%, rgba(125, 211, 252, 0.16));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude; padding: 1px;
+    }
+    .browser-bar {
+      display: flex; align-items: center; gap: 10px; padding: 10px 13px;
+      border-bottom: 1px solid var(--border); background: #0b121b;
+    }
+    .browser-dots { display: inline-flex; gap: 6px; flex: none; }
+    .browser-dots i { width: 9px; height: 9px; border-radius: 50%; background: #2b3b50; }
+    .browser-dots i:first-child { background: #fb7185; opacity: 0.85; }
+    .browser-dots i:nth-child(2) { background: #facc15; opacity: 0.85; }
+    .browser-dots i:nth-child(3) { background: #4ade80; opacity: 0.85; }
+    .browser-url {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #070c13;
+      color: var(--muted); font-family: var(--font-mono); font-size: 11.5px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .browser-url svg { color: var(--accent); flex: none; }
+    .browser-frame img { width: 100%; height: auto; }
+    .hero-shot-wrap { position: relative; }
+    .hero-shot-wrap::before {
+      content: ""; position: absolute; inset: 8% -6% -10% -6%; z-index: -1;
+      background: radial-gradient(closest-side, rgba(45, 212, 191, 0.22), transparent 72%);
+      filter: blur(30px);
+    }
+
+    /* Stats strip */
+    .stats {
+      margin-top: clamp(38px, 5vw, 60px);
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(17, 25, 37, 0.82), rgba(13, 19, 28, 0.82));
+      overflow: hidden;
+    }
+    .stat { padding: 20px 22px; border-left: 1px solid var(--border); }
+    .stat:first-child { border-left: 0; }
+    .stat-value { font-size: clamp(24px, 2.6vw, 32px); font-weight: 720; letter-spacing: -0.035em; line-height: 1.1; color: var(--accent); }
+    .stat-label { margin-top: 5px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+    /* ---------- Sections ---------- */
+    section.block { padding: clamp(58px, 8vw, 98px) 0 0; }
+    .section-head { max-width: 720px; margin-bottom: clamp(26px, 3.6vw, 42px); }
+    .section-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    }
+    .section-kicker::before { content: ""; width: 22px; height: 1px; background: var(--accent-line); }
+    .section-head h2 {
+      margin-top: 12px; font-size: clamp(29px, 3.7vw, 43px); line-height: 1.08;
+      letter-spacing: -0.035em; font-weight: 730; text-wrap: balance;
+    }
+    .section-head p { margin-top: 14px; color: var(--muted); font-size: 15.5px; line-height: 1.68; max-width: 640px; }
+    .section-head.center { margin-left: auto; margin-right: auto; text-align: center; }
+    .section-head.center p { margin-left: auto; margin-right: auto; }
+
+    /* Showcase gallery */
+    .shot {
+      position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--border);
+      border-radius: var(--radius-lg); background: #0a1019; overflow: hidden; text-align: left;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .shot:hover { transform: translateY(-3px); border-color: rgba(94, 234, 212, 0.4); box-shadow: 0 24px 56px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(94, 234, 212, 0.1); }
+    .shot img { width: 100%; height: auto; }
+    .shot-caption {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 16px; border-top: 1px solid var(--border); background: rgba(13, 19, 28, 0.92);
+    }
+    .shot-caption strong { display: block; font-size: 14px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
+    .shot-caption span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .zoom-chip {
+      flex: none; display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border);
+      color: var(--muted); font-size: 11.5px; font-weight: 600; background: var(--surface);
+      transition: color 140ms ease, border-color 140ms ease;
+    }
+    .shot:hover .zoom-chip { color: var(--accent); border-color: var(--accent-line); }
+    .shot-main { margin-bottom: 18px; }
+    .shot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+
+    /* Mobile strip */
+    .mobile-strip {
+      margin-top: 18px; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(20px, 4vw, 44px); align-items: center;
+      padding: clamp(20px, 3vw, 34px);
+      border: 1px solid var(--border); border-radius: var(--radius-xl);
+      background:
+        radial-gradient(520px 220px at 12% 100%, rgba(45, 212, 191, 0.1), transparent 70%),
+        linear-gradient(180deg, rgba(17, 25, 37, 0.72), rgba(13, 19, 28, 0.9));
+    }
+    .phone-frame {
+      justify-self: center; width: min(240px, 100%); padding: 9px; border-radius: 34px;
+      border: 1px solid var(--border-strong); background: #05090d;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(94, 234, 212, 0.08) inset;
+    }
+    .phone-frame .shot { border-radius: 25px; border: 0; box-shadow: none; }
+    .phone-frame .shot:hover { transform: none; }
+    .phone-frame img { aspect-ratio: 390 / 760; object-fit: cover; object-position: top; }
+    .mobile-copy h3 { font-size: clamp(22px, 2.4vw, 29px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 700; }
+    .mobile-copy p { margin-top: 11px; color: var(--muted); font-size: 15px; line-height: 1.68; max-width: 460px; }
+    .check-list { margin: 17px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+    .check-list li { display: flex; gap: 9px; align-items: flex-start; color: var(--text-soft); font-size: 14px; }
+    .check-list svg { flex: none; margin-top: 3px; color: var(--accent); }
+
+    /* Features */
+    .feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .feature {
+      padding: 20px 18px 19px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(17, 25, 37, 0.78), rgba(13, 19, 28, 0.82));
+      transition: border-color 160ms ease, transform 160ms ease, background-color 160ms ease;
+    }
+    .feature:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .feature-icon {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px;
+      border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent);
+    }
+    .feature-icon.is-blue { color: var(--blue); border-color: var(--blue-line); background: var(--blue-soft); }
+    .feature-icon.is-violet { color: var(--violet); border-color: rgba(196, 181, 253, 0.34); background: var(--violet-soft); }
+    .feature-icon.is-green { color: var(--green); border-color: var(--green-line); background: var(--green-soft); }
+    .feature h3 { margin-top: 15px; font-size: 15.5px; font-weight: 660; letter-spacing: -0.015em; }
+    .feature p { margin-top: 7px; color: var(--muted); font-size: 13.5px; line-height: 1.62; }
+
+    /* Pipeline */
+    .pipeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: step; }
+    .stage {
+      position: relative; padding: 20px 18px 18px; border-radius: var(--radius-lg);
+      border: 1px solid var(--border); background: var(--surface);
+      overflow: hidden;
+    }
+    .stage::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: linear-gradient(180deg, var(--accent), transparent);
+      opacity: 0.75;
+    }
+    .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .stage-num {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+      color: var(--accent); padding: 4px 8px; border-radius: 7px; border: 1px solid var(--accent-line); background: var(--accent-soft);
+    }
+    .stage-tag { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+    .stage h3 { margin-top: 13px; font-size: 17px; font-weight: 690; letter-spacing: -0.02em; }
+    .stage p { margin-top: 7px; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+    .stage small { display: block; margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--border); color: var(--faint); font-size: 12px; line-height: 1.55; }
+    .stage small b { color: var(--text-soft); font-weight: 600; }
+
+    /* Local-first / hosting reality */
+    .why-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(22px, 4vw, 46px); align-items: start; }
+    .why-copy p { color: var(--muted); font-size: 15.5px; line-height: 1.7; }
+    .why-copy p + p { margin-top: 14px; }
+    .why-copy strong { color: var(--text); font-weight: 620; }
+    .reality-card {
+      border-radius: var(--radius-lg); border: 1px solid var(--border-strong);
+      background: linear-gradient(180deg, rgba(17, 25, 37, 0.92), rgba(11, 17, 25, 0.95));
+      padding: 22px 20px 18px;
+    }
+    .reality-head { display: flex; align-items: center; gap: 10px; }
+    .reality-head h3 { font-size: 15.5px; font-weight: 680; letter-spacing: -0.01em; }
+    .reality-tag {
+      margin-left: auto; padding: 4px 9px; border-radius: var(--pill); font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--yellow); background: var(--yellow-soft);
+      border: 1px solid rgba(250, 204, 21, 0.3); white-space: nowrap;
+    }
+    .reality-list { margin: 15px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .reality-list li {
+      display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 9px;
+      color: var(--muted); font-size: 13.5px; line-height: 1.6;
+    }
+    .reality-list svg { margin-top: 3px; color: var(--yellow); }
+    .reality-list b { color: var(--text-soft); font-weight: 600; }
+    .reality-foot {
+      margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 12.5px; line-height: 1.6;
+    }
+    .reality-foot a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Quick start */
+    .quick-grid { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.92fr); gap: 18px; align-items: start; }
+    .steps { display: grid; gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
+    .steps li {
+      display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 11px; align-items: start;
+      padding: 13px 15px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-soft); font-size: 14px; line-height: 1.6;
+    }
+    .steps li b { color: var(--text); font-weight: 630; }
+    .step-num {
+      width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+    }
+    .code-card {
+      border-radius: var(--radius-lg); border: 1px solid var(--border-strong); background: #080d14; overflow: hidden;
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border); background: #0b121b;
+    }
+    .code-title { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); letter-spacing: 0.02em; }
+    .code-title i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.14); }
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 9px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      font-size: 11.5px; font-weight: 600; transition: color 140ms ease, border-color 140ms ease;
+    }
+    .copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .code-card pre {
+      margin: 0; padding: 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.75; color: var(--text-soft);
+      tab-size: 4;
+    }
+    .code-card pre .c { color: var(--faint); }
+    .code-card pre .k { color: var(--accent); }
+    .code-card pre .s { color: #fcd34d; }
+    .env-card { margin-top: 16px; }
+    .env-note { margin-top: 12px; color: var(--faint); font-size: 12.5px; line-height: 1.6; }
+    .side-stack { display: grid; gap: 14px; }
+    .side-note {
+      padding: 16px 17px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface);
+    }
+    .side-note h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 660; }
+    .side-note h3 svg { color: var(--accent); }
+    .side-note p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .side-note code { color: var(--text-soft); font-size: 12px; }
+    .side-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* API table */
+    .api-card { border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface); overflow: hidden; }
+    .api-scroll { overflow-x: auto; }
+    table.api { width: 100%; border-collapse: collapse; min-width: 680px; }
+    table.api th {
+      text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--border); background: #0b121b;
+    }
+    table.api td { padding: 12px 16px; border-bottom: 1px solid rgba(30, 42, 58, 0.66); font-size: 13.5px; color: var(--text-soft); vertical-align: top; }
+    table.api tr:last-child td { border-bottom: 0; }
+    table.api td:first-child { white-space: nowrap; width: 86px; }
+    table.api td code { color: var(--text); font-size: 12.5px; white-space: nowrap; }
+    table.api td.desc { color: var(--muted); }
+    .verb {
+      display: inline-block; min-width: 54px; text-align: center; padding: 3px 7px; border-radius: 6px;
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    }
+    .verb.get { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+    .verb.post { color: #fcd34d; border-color: rgba(250, 204, 21, 0.32); background: var(--yellow-soft); }
+    .verb.delete { color: var(--red); border-color: var(--red-line); background: var(--red-soft); }
+    .api-foot { padding: 12px 16px; border-top: 1px solid var(--border); color: var(--faint); font-size: 12.5px; background: #0b121b; }
+    .api-foot code { color: var(--text-soft); }
+
+    /* Stack */
+    .stack-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stack-pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
+      border-radius: var(--pill); border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-soft); font-size: 13px; font-weight: 520;
+    }
+    .stack-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.85; }
+
+    /* CTA band */
+    .cta-band {
+      margin-top: clamp(58px, 8vw, 98px);
+      padding: clamp(28px, 4vw, 46px);
+      border-radius: var(--radius-xl); border: 1px solid var(--accent-line);
+      background:
+        radial-gradient(620px 240px at 12% 0%, rgba(45, 212, 191, 0.16), transparent 70%),
+        radial-gradient(520px 240px at 95% 100%, rgba(125, 211, 252, 0.1), transparent 70%),
+        var(--surface);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px;
+    }
+    .cta-band h2 { font-size: clamp(25px, 3vw, 36px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 730; max-width: 560px; text-wrap: balance; }
+    .cta-band p { margin-top: 10px; color: var(--muted); font-size: 14.5px; line-height: 1.65; max-width: 520px; }
+    .cta-band .hero-cta { margin-top: 0; }
+
+    /* Footer */
+    footer.site-footer { margin-top: clamp(56px, 7vw, 86px); border-top: 1px solid var(--border); padding: 28px 0 34px; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 22px; }
+    .footer-brand { display: flex; align-items: center; gap: 11px; }
+    .footer-brand .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+    .footer-about { margin-top: 10px; max-width: 440px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; color: var(--muted); }
+    .footer-links a { transition: color 140ms ease; }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-meta {
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(30, 42, 58, 0.7);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px;
+      color: var(--faint); font-size: 12px;
+    }
+
+    /* Lightbox */
+    dialog.lightbox {
+      width: min(1240px, 94vw); max-width: none; max-height: 92vh; padding: 0; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); background: #0a1019; color: var(--text); overflow: hidden;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
+    }
+    dialog.lightbox::backdrop { background: rgba(3, 6, 10, 0.82); backdrop-filter: blur(6px); }
+    .lightbox-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px 11px 16px; border-bottom: 1px solid var(--border); background: #0b121b; }
+    .lightbox-head strong { font-size: 13.5px; font-weight: 620; }
+    .lightbox-close {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 18px; line-height: 1;
+    }
+    .lightbox-close:hover { color: var(--text); border-color: var(--border-strong); }
+    .lightbox-body { overflow: auto; max-height: calc(92vh - 58px); background: #070b10; }
+    .lightbox-body img { width: 100%; height: auto; }
+
+    /* Reveal animation */
+    html.js .reveal { opacity: 0; transform: translateY(12px); transition: opacity 520ms ease, transform 520ms ease; }
+    html.js .reveal.is-visible { opacity: 1; transform: none; }
+
+    @media (max-width: 1080px) {
+      .hero-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero-shot-wrap { max-width: 860px; }
+      .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .why-grid, .quick-grid { grid-template-columns: minmax(0, 1fr); }
+      .side-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 880px) {
+      .nav {
+        position: absolute; top: calc(100% + 1px); left: 0; right: 0;
+        display: none; flex-direction: column; align-items: stretch; gap: 2px;
+        padding: 12px var(--gutter) 16px;
+        border-bottom: 1px solid var(--border); background: rgba(8, 13, 20, 0.98);
+        box-shadow: 0 22px 40px rgba(0, 0, 0, 0.45);
+      }
+      .nav.is-open { display: flex; }
+      .nav a.nav-link { padding: 11px 12px; font-size: 14.5px; }
+      .nav-links-desktop-only { display: none; }
+      .menu-btn { display: inline-flex; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat:nth-child(3) { border-left: 0; }
+      .stat:nth-child(n + 3) { border-top: 1px solid var(--border); }
+      .shot-grid { grid-template-columns: minmax(0, 1fr); }
+      .mobile-strip { grid-template-columns: minmax(0, 1fr); }
+      .phone-frame { width: min(220px, 72vw); }
+      .mobile-copy { text-align: left; }
+      .side-stack { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 620px) {
+      .brand-sub { display: none; }
+      .brand-name { font-size: 15px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .nav-actions .btn-ghost { display: none; }
+      .feature-grid, .pipeline { grid-template-columns: minmax(0, 1fr); }
+      .hero-cta .btn { flex: 1 1 auto; }
+      .cta-band .hero-cta { width: 100%; }
+      .shot-caption { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .stats { border-radius: var(--radius-md); }
+      .stat { padding: 16px 15px; }
+      .code-card pre { font-size: 11.5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+      html.js .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip to content</a>
+
+  <header class="topbar" id="top">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="Email Intelligence Engine home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+        </span>
+        <span>
+          <span class="brand-name">Email Intelligence Engine</span>
+          <span class="brand-sub">Local discovery, enrichment &amp; verification</span>
+        </span>
+      </a>
+
+      <nav class="nav" id="primaryNav" aria-label="Primary">
+        <a class="nav-link" href="#dashboard">Dashboard</a>
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#pipeline">Pipeline</a>
+        <a class="nav-link" href="#quickstart">Quick start</a>
+        <a class="nav-link" href="#api">API</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/zunni786/email-intelligence-engine" target="_blank" rel="noopener noreferrer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.19-.02-2.16-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.75 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-primary btn-sm" href="#quickstart">Quick start</a>
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="primaryNav">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================= HERO ================= -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div>
+            <span class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Local-first · 100% free stack</span>
+            <h1 id="hero-title">Every inbox, <span class="grad-text">traced from the open web.</span></h1>
+            <p class="hero-lead">
+              Email Intelligence Engine turns a single domain into a <strong>verified, decision-maker-ready contact list</strong>.
+              Deep crawl, OSINT, Gemini analysis, smart permutation and live SMTP verification — orchestrated from one local FastAPI dashboard and saved to your own MongoDB Smart Cache.
+            </p>
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="https://github.com/zunni786/email-intelligence-engine" target="_blank" rel="noopener noreferrer">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.19-.02-2.16-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.75 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+                View source on GitHub
+              </a>
+              <a class="btn btn-secondary" href="#dashboard">
+                Explore the dashboard
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+            <div class="hero-meta" aria-label="Technology stack">
+              <span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Python 3.10+ · FastAPI</span>
+              <span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Playwright · MongoDB</span>
+              <span><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Gemini optional</span>
+            </div>
+          </div>
+
+          <div class="hero-shot-wrap">
+            <div class="browser-frame">
+              <div class="browser-bar" aria-hidden="true">
+                <span class="browser-dots"><i></i><i></i><i></i></span>
+                <span class="browser-url">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                  127.0.0.1:8000 — Smart Cache results
+                </span>
+              </div>
+              <img src="assets/dashboard-results.png" width="1440" height="1060" alt="Email Intelligence Engine dashboard showing acme.test results: 7 emails, 3 verified at 80%+, 2 jobs/HR and 4 decision makers, with tabs, CSV exports and job history." fetchpriority="high">
+            </div>
+          </div>
+        </div>
+
+        <div class="stats reveal" aria-label="Project highlights">
+          <div class="stat">
+            <div class="stat-value">6</div>
+            <div class="stat-label">pipeline stages per domain — from crawl to Smart Cache</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value">110</div>
+            <div class="stat-label">automated tests across 4 suites, temp-DB isolated</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value">100%</div>
+            <div class="stat-label">free, local stack — no paid APIs or CDN dependencies</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value">0</div>
+            <div class="stat-label">API keys required to start — AI falls back to rules</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DASHBOARD SHOWCASE ================= -->
+    <section class="block" id="dashboard" aria-labelledby="dashboard-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="section-kicker">Inside the dashboard</span>
+          <h2 id="dashboard-title">One rail for queue, progress and results.</h2>
+          <p>Submit a domain, watch every stage stream in real time, then work the results. The console, job history and Smart Cache stay in sync without a page reload — and the active job resumes after one.</p>
+        </div>
+
+        <button class="shot shot-main reveal" type="button" data-shot="assets/dashboard-live-progress.png" data-title="Live stage progress — 68% overall, SMTP verification 62%" aria-label="Open larger screenshot: live stage progress">
+          <img src="assets/dashboard-live-progress.png" width="1440" height="1060" loading="lazy" alt="Dashboard job panel showing a running bulk scan at 68 percent, stage 5/6 SMTP verifying at 62 percent, highlighted pipeline legend, Cancel Scan button and streaming logs.">
+          <span class="shot-caption">
+            <span>
+              <strong>Live stage progress, not a spinner</strong>
+              <span>Each job reports overall percent, the active stage (1–6), intra-stage progress and a streamed log console — with a one-click Cancel Scan.</span>
+            </span>
+            <span class="zoom-chip">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg>
+              Zoom
+            </span>
+          </span>
+        </button>
+
+        <div class="shot-grid">
+          <button class="shot reveal" type="button" data-shot="assets/dashboard-completed-job.png" data-title="Completed bulk job — failed domains and Retry Failed" aria-label="Open larger screenshot: completed job with retry failed">
+            <img src="assets/dashboard-completed-job.png" width="1440" height="1060" loading="lazy" alt="Completed quick bulk scan job showing 3 of 3 domains processed, Failed (1): broken.test, a Retry Failed (1) button and color-coded logs.">
+            <span class="shot-caption">
+              <span>
+                <strong>Cancel, retry and recover</strong>
+                <span>Retry only the failed domains in a new bulk job (quick flag inherited) — job history keeps the last eight runs a click away.</span>
+              </span>
+              <span class="zoom-chip">Zoom</span>
+            </span>
+          </button>
+
+          <button class="shot reveal" type="button" data-shot="assets/dashboard-results.png" data-title="Smart Cache results — tabs, scores, exports and delete" aria-label="Open larger screenshot: Smart Cache results">
+            <img src="assets/dashboard-results.png" width="1440" height="1060" loading="lazy" alt="Cached domain results for acme.test with stats for total emails, 80%+ verified, jobs and HR, decision makers, CSV export buttons, tabs and authenticity score bars.">
+            <span class="shot-caption">
+              <span>
+                <strong>Decision-ready results</strong>
+                <span>All Emails · Jobs &amp; HR · Decision Makers · 80%+ verified tabs, role badges, authenticity scores, and one-click CSV exports.</span>
+              </span>
+              <span class="zoom-chip">Zoom</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="mobile-strip reveal">
+          <div class="phone-frame">
+            <button class="shot" type="button" data-shot="assets/dashboard-mobile.png" data-title="Mobile layout at 390px" aria-label="Open larger screenshot: mobile dashboard">
+              <img src="assets/dashboard-mobile.png" width="390" height="844" loading="lazy" alt="Mobile dashboard at 390 pixels wide with quick scan toggle, scanned domains, job history, verified result summary and email table.">
+            </button>
+          </div>
+          <div class="mobile-copy">
+            <span class="section-kicker">Small screens included</span>
+            <h3 style="margin-top: 12px;">The full workbench fits in your pocket.</h3>
+            <p>The dashboard is responsive down to 390px with zero horizontal overflow, so a quick scan and a result lookup work just as well from a phone on the same network.</p>
+            <ul class="check-list">
+              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Quick scan toggle right beside the domain bar</li>
+              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Bottom-sheet bulk upload with paste or TXT/CSV file</li>
+              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Same tabs, filters, CSV exports and Delete Domain control</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FEATURES ================= -->
+    <section class="block" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="section-kicker">What it does</span>
+          <h2 id="features-title">Built for real prospecting workflows.</h2>
+          <p>Everything you need to go from a bare domain to a clean, prioritised contact list — without paying for enrichment credits or shipping your data to a SaaS.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <h3>Quick scan mode</h3>
+            <p>One toggle caps crawling at 6 pages and 1 PDF, skips sitemap discovery and runs GitHub-only OSINT for a fast first pass. Full scans stay unchanged.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon is-blue" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>
+            </div>
+            <h3>Smart Cache in MongoDB</h3>
+            <p>Finished domains, detected patterns and enriched records persist locally. Cached domains return instantly; Fresh Re-Scan forces a new run when you need it.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon is-violet" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>
+            </div>
+            <h3>Gemini analysis, optional</h3>
+            <p>Structured JSON hints for email patterns, people and roles via a primary + fallback model. No key? Rule-based extraction takes over automatically.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon is-green" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 15 2.5 2.5L22 14"/></svg>
+            </div>
+            <h3>Bulk queue up to 100</h3>
+            <p>Paste domains or upload a TXT/CSV file. One background worker processes them in order, records per-domain failures and keeps going when one domain breaks.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 10l7-7 7 7"/><path d="M5 21h14"/></svg>
+            </div>
+            <h3>Live SMTP verification</h3>
+            <p>Syntax, MX, disposable and role checks, catch-all detection and port-25 SMTP probes with delays and early stop. Every address gets a 0–100 authenticity score.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon is-blue" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 10h16M10 10v9"/></svg>
+            </div>
+            <h3>Tabs, filters &amp; CSV exports</h3>
+            <p>Slice by All Emails, Jobs &amp; HR, Decision Makers or Verified 80%+, search within a domain and export UTF-8 BOM/CRLF CSV per domain or per bulk job.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon is-violet" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.4 3.4 7.7 8 9 4.6-1.3 8-4.6 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3>Cancel, retry, delete</h3>
+            <p>Cancel queued or running jobs at safe boundaries, retry only failed domains in a new bulk job, and permanently delete a domain plus its emails with confirmation.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon is-green" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+            </div>
+            <h3>Gemini test &amp; offline UI</h3>
+            <p>Verify key, model and latency with one live Test Gemini click. The dashboard ships embedded CSS, no CDN and auto-resumes active job tracking after reload.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PIPELINE ================= -->
+    <section class="block" id="pipeline" aria-labelledby="pipeline-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="section-kicker">The 6-stage pipeline</span>
+          <h2 id="pipeline-title">From homepage to verified inbox in one pass.</h2>
+          <p>Every stage is isolated: if OSINT or Gemini fails, the scan still finishes and saves whatever was reliably discovered. Weights keep live progress smooth from 0 to 100%.</p>
+        </div>
+
+        <div class="pipeline">
+          <article class="stage reveal">
+            <div class="stage-top"><span class="stage-num">01</span><span class="stage-tag">Layer 1 · 30%</span></div>
+            <h3>Crawl &amp; extract</h3>
+            <p>Headless Chromium scans public pages, team and careers links, follows robots.txt and sitemaps, decodes obfuscated addresses and extracts text from linked PDFs.</p>
+            <small><b>Quick mode:</b> 6 pages max, 1 PDF, no sitemap discovery.</small>
+          </article>
+          <article class="stage reveal">
+            <div class="stage-top"><span class="stage-num">02</span><span class="stage-tag">Layer 2 · 15%</span></div>
+            <h3>OSINT sweep</h3>
+            <p>Wayback Machine snapshots, crt.sh subdomain history, GitHub public activity and polite, rate-limited search dorking surface addresses the site never shows.</p>
+            <small><b>Quick mode:</b> GitHub only.</small>
+          </article>
+          <article class="stage reveal">
+            <div class="stage-top"><span class="stage-num">03</span><span class="stage-tag">Layer 3 · 15%</span></div>
+            <h3>Gemini enrichment</h3>
+            <p>Structured JSON analysis infers the company’s email pattern, people hints and role classifications from collected context. Primary and fallback models are configurable.</p>
+            <small><b>Resilience:</b> automatic fallback to deterministic rules.</small>
+          </article>
+          <article class="stage reveal">
+            <div class="stage-top"><span class="stage-num">04</span><span class="stage-tag">Layer 4 · 8%</span></div>
+            <h3>Smart permutation</h3>
+            <p>Known patterns generate a primary address plus backups; unknown patterns try the top six formats. Existing emails are skipped and candidates deduplicated.</p>
+            <small><b>Result:</b> named decision-maker candidates, not blind guesses.</small>
+          </article>
+          <article class="stage reveal">
+            <div class="stage-top"><span class="stage-num">05</span><span class="stage-tag">Layer 5 · 27%</span></div>
+            <h3>Live SMTP verification</h3>
+            <p>Syntax and MX pre-checks, disposable/role flagging, catch-all probing and live SMTP conversations over port 25 with randomised delays and cancellation checks between probes.</p>
+            <small><b>Score:</b> 0–100 authenticity with status labels and badges.</small>
+          </article>
+          <article class="stage reveal">
+            <div class="stage-top"><span class="stage-num">06</span><span class="stage-tag">Save · 5%</span></div>
+            <h3>Save to Smart Cache</h3>
+            <p>Domain summaries and enriched email records are written to MongoDB. Domain tabs, CSV exports and bulk-job exports are ready the moment the job completes.</p>
+            <small><b>Reuse:</b> future scans of the same domain return instantly from cache.</small>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LOCAL-FIRST / HOSTING NOTE ================= -->
+    <section class="block" id="local-first" aria-labelledby="local-title">
+      <div class="wrap">
+        <div class="why-grid">
+          <div class="why-copy reveal">
+            <span class="section-kicker">Local-first by design</span>
+            <h2 id="local-title" style="margin-top: 12px; font-size: clamp(29px, 3.7vw, 43px); line-height: 1.08; letter-spacing: -0.035em; font-weight: 730;">Your data, your machine, your rules.</h2>
+            <p style="margin-top: 14px;">
+              This project is deliberately built to run on <strong>your own computer</strong>: the FastAPI server binds to <code>127.0.0.1</code>, MongoDB stores everything locally, and your Gemini key never leaves the machine except for direct API calls to Google.
+            </p>
+            <p>
+              That is also why this page is a <strong>live project showcase on Vercel</strong>, while the scanner itself is designed for localhost or a self-hosted worker. Serverless platforms are a poor fit for the engine — full scans can run for minutes, open real SMTP connections and need a real Chromium process.
+            </p>
+            <p>
+              You get the complete source, tests, launcher and docs on <a href="https://github.com/zunni786/email-intelligence-engine" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: underline; text-underline-offset: 3px;">GitHub</a>. Clone it, run <code>start.bat</code>, and the dashboard is live at <code>127.0.0.1:8000</code>.
+            </p>
+          </div>
+
+          <aside class="reality-card reveal" aria-label="Why the scanner runs locally instead of on serverless hosting">
+            <div class="reality-head">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17.2v.3"/></svg>
+              <h3>Why the engine stays local</h3>
+              <span class="reality-tag">Vercel reality check</span>
+            </div>
+            <ul class="reality-list">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+                <span><b>Playwright Chromium:</b> needs a real browser binary (~150 MB+) and a persistent process — serverless bundles have no browser installed.</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>
+                <span><b>SMTP port 25:</b> blocked for outbound traffic on Vercel and most serverless providers, so live mailbox verification cannot run there.</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <span><b>Long-running jobs:</b> the queue worker runs scans that last from ~30 seconds to several minutes, beyond stateless request lifecycles.</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/></svg>
+                <span><b>Local MongoDB:</b> <code>localhost:27017</code> is unreachable from the cloud; a hosted deployment would need MongoDB Atlas or another reachable database.</span>
+              </li>
+            </ul>
+            <p class="reality-foot">
+              Want a hosted scanner anyway? Run the FastAPI worker on a container/VPS or a worker-friendly PaaS and point <code>MONGO_URI</code> at MongoDB Atlas. This Vercel page covers the project overview, screenshots, API reference and setup guide.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= QUICK START ================= -->
+    <section class="block" id="quickstart" aria-labelledby="quickstart-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="section-kicker">Run it locally</span>
+          <h2 id="quickstart-title">Up and running in about two minutes.</h2>
+          <p>Requirements: Windows 10/11, Python 3.10+, and a local MongoDB Community server listening on <code>mongodb://localhost:27017</code>. Internet is needed for crawling, OSINT and port-25 verification.</p>
+        </div>
+
+        <div class="quick-grid">
+          <div class="reveal">
+            <ol class="steps">
+              <li><span class="step-num">1</span><span><b>Start MongoDB</b> as a Windows service, or run <code>mongod</code> locally.</span></li>
+              <li><span class="step-num">2</span><span><b>Clone and launch</b> — on Windows, double-click <code>start.bat</code>. It creates <code>.venv</code>, installs dependencies, verifies Playwright Chromium, creates <code>.env</code>, then starts the server.</span></li>
+              <li><span class="step-num">3</span><span><b>Open the dashboard</b> at <code>http://127.0.0.1:8000</code>; interactive API docs live at <code>/docs</code>.</span></li>
+              <li><span class="step-num">4</span><span><b>Add a free Gemini key (optional)</b> as <code>GEMINI_API_KEY</code> in <code>.env</code>, restart, then click <b>Test Gemini</b> in the top bar. Without a key the engine falls back to rules.</span></li>
+            </ol>
+
+            <div class="code-card">
+              <div class="code-head">
+                <span class="code-title"><i aria-hidden="true"></i>PowerShell · manual setup</span>
+                <button class="copy-btn" id="copyCodeBtn" type="button" data-copy-target="quickstartCode" aria-label="Copy setup commands">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre id="quickstartCode"><code><span class="c"># clone the repository</span>
+git clone https://github.com/zunni786/email-intelligence-engine.git
+cd email-intelligence-engine
+
+<span class="c"># create an isolated environment and install dependencies</span>
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+
+<span class="c"># start the dashboard + worker on http://127.0.0.1:8000</span>
+.\.venv\Scripts\python.exe run.py</code></pre>
+            </div>
+
+            <div class="code-card env-card">
+              <div class="code-head">
+                <span class="code-title"><i aria-hidden="true"></i>.env · key settings</span>
+                <span class="code-title" style="color: var(--faint);">copy from .env.example</span>
+              </div>
+              <pre><code><span class="k">APP_HOST</span>=127.0.0.1
+<span class="k">APP_PORT</span>=8000
+<span class="k">MONGO_URI</span>=mongodb://localhost:27017
+<span class="k">MONGO_DB_NAME</span>=email_extractor_db
+
+<span class="c"># optional — without a key, AI falls back to rule-based extraction</span>
+<span class="k">GEMINI_API_KEY</span>=<span class="s">your_free_key_here</span>
+<span class="k">GEMINI_MODEL</span>=gemini-3.5-flash-lite
+<span class="k">GEMINI_FALLBACK_MODEL</span>=gemini-3.5-flash</code></pre>
+            </div>
+          </div>
+
+          <div class="side-stack">
+            <div class="side-note reveal">
+              <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 8 8 6 8-6"/></svg>Windows one-click launcher</h3>
+              <p><code>start.bat</code> checks Python, builds <code>.venv</code>, installs requirements, installs Chromium when missing, copies <code>.env.example</code> to <code>.env</code> if needed, then runs <code>run.py</code> with a clear error message if MongoDB or port 8000 is unavailable.</p>
+            </div>
+            <div class="side-note reveal">
+              <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Verified by tests</h3>
+              <p>Run <code>test_web.py</code>, <code>test_pipeline.py --offline</code>, <code>test_verifier.py --offline</code> and <code>test_discovery.py --offline</code>. Suites use throwaway <code>email_extractor_test_*</code> MongoDB databases and drop them afterwards, so your cache is never touched.</p>
+            </div>
+            <div class="side-note reveal">
+              <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 10l7-7 7 7"/><path d="M5 21h14"/></svg>Troubleshooting</h3>
+              <p>Red Mongo pill? Start the MongoDB service. Low crawl counts? Run <code>playwright install chromium</code>. Gemini errors? Re-test from the top bar and update model names in <code>.env</code> if Google retires one. Full guide in the <a href="https://github.com/zunni786/email-intelligence-engine#troubleshooting" target="_blank" rel="noopener noreferrer">README</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= API REFERENCE ================= -->
+    <section class="block" id="api" aria-labelledby="api-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="section-kicker">HTTP API</span>
+          <h2 id="api-title">Everything the dashboard does is an API call.</h2>
+          <p>The same FastAPI server powers the UI and exposes a documented JSON + CSV interface. Explore <code>/docs</code> locally for request schemas, or call these endpoints directly.</p>
+        </div>
+
+        <div class="api-card reveal">
+          <div class="api-scroll">
+            <table class="api">
+              <thead>
+                <tr><th scope="col">Method</th><th scope="col">Endpoint</th><th scope="col">Purpose</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="verb get">GET</span></td><td><code>/api/health</code></td><td class="desc">Service status, MongoDB connectivity and whether a Gemini key is configured.</td></tr>
+                <tr><td><span class="verb post">POST</span></td><td><code>/api/scan/single</code></td><td class="desc">Return a cached domain instantly, or queue a scan. JSON body: <code>domain</code>, optional <code>force_rescan</code>, <code>quick</code>.</td></tr>
+                <tr><td><span class="verb post">POST</span></td><td><code>/api/scan/bulk</code></td><td class="desc">Queue up to 100 domains via JSON, multipart or urlencoded form (paste text and/or upload TXT/CSV).</td></tr>
+                <tr><td><span class="verb get">GET</span></td><td><code>/api/jobs?limit=</code></td><td class="desc">Newest-first job history (without log bodies) plus total count.</td></tr>
+                <tr><td><span class="verb get">GET</span></td><td><code>/api/jobs/{job_id}</code></td><td class="desc">Job status, progress, active stage, failed domains and logs.</td></tr>
+                <tr><td><span class="verb post">POST</span></td><td><code>/api/jobs/{job_id}/cancel</code></td><td class="desc">Cancel a queued job immediately or stop a running job at the next safe boundary. <code>409</code> if already finished.</td></tr>
+                <tr><td><span class="verb post">POST</span></td><td><code>/api/jobs/{job_id}/retry-failed</code></td><td class="desc">Create a new bulk job from the failed domains; inherits the quick flag and forces a fresh scan.</td></tr>
+                <tr><td><span class="verb get">GET</span></td><td><code>/api/domains</code></td><td class="desc">Cached domains with summary counts, search and pagination.</td></tr>
+                <tr><td><span class="verb get">GET</span></td><td><code>/api/domains/{domain}</code></td><td class="desc">Domain detail by tab (all, jobs_hr, decision_makers) with score threshold and search.</td></tr>
+                <tr><td><span class="verb delete">DELETE</span></td><td><code>/api/domains/{domain}</code></td><td class="desc">Permanently remove the domain summary and all its saved email records.</td></tr>
+                <tr><td><span class="verb get">GET</span></td><td><code>/api/export/{domain}/{kind}</code></td><td class="desc">CSV export for a cached domain: <code>all</code>, <code>verified80</code> or <code>jobs-hr</code>.</td></tr>
+                <tr><td><span class="verb get">GET</span></td><td><code>/api/export/job/{job_id}/{kind}</code></td><td class="desc">CSV export for a bulk job’s completed domains; <code>409</code> while the job is still active.</td></tr>
+                <tr><td><span class="verb post">POST</span></td><td><code>/api/gemini/test</code></td><td class="desc">Minimal live Gemini request: returns ok, configured, model, latency and message — never exposes the key.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="api-foot">Base URL locally: <code>http://127.0.0.1:8000</code> · Swagger UI: <code>/docs</code> · All CSV exports use UTF-8 with BOM and CRLF line endings.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STACK ================= -->
+    <section class="block" aria-labelledby="stack-title">
+      <div class="wrap">
+        <div class="section-head reveal" style="margin-bottom: 22px;">
+          <span class="section-kicker">Stack</span>
+          <h2 id="stack-title" style="font-size: clamp(24px, 2.8vw, 32px);">Free, boring, dependable tools.</h2>
+        </div>
+        <div class="stack-list reveal" aria-label="Technology stack">
+          <span class="stack-pill"><i aria-hidden="true"></i>Python 3.10+</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>FastAPI</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>Uvicorn</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>Pydantic</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>Playwright</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>BeautifulSoup4 + lxml</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>pypdf</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>httpx</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>dnspython</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>MongoDB + PyMongo</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>google-genai</span>
+          <span class="stack-pill"><i aria-hidden="true"></i>Vanilla JS + embedded CSS</span>
+        </div>
+
+        <div class="cta-band reveal">
+          <div>
+            <h2>Ready to trace your first domain?</h2>
+            <p>Star or clone the repository, run <code>start.bat</code>, and keep every result in your own MongoDB. Contributions and bug reports are welcome on GitHub.</p>
+          </div>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://github.com/zunni786/email-intelligence-engine" target="_blank" rel="noopener noreferrer">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.19-.02-2.16-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.75 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              Open on GitHub
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/zunni786/email-intelligence-engine/blob/main/README.md" target="_blank" rel="noopener noreferrer">Read the README</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-inner">
+        <div>
+          <div class="footer-brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+            </span>
+            <span class="brand-name">Email Intelligence Engine</span>
+          </div>
+          <p class="footer-about">100% free, local-first email discovery, enrichment and live SMTP verification. Use it responsibly and only collect business contact data in line with applicable laws and site terms.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#dashboard">Dashboard</a>
+          <a href="#features">Features</a>
+          <a href="#pipeline">Pipeline</a>
+          <a href="#quickstart">Quick start</a>
+          <a href="#api">API</a>
+          <a href="https://github.com/zunni786/email-intelligence-engine" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/zunni786/email-intelligence-engine/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>© <span id="year">2026</span> Zunnorain Rajpoot · Open source on GitHub · Showcase hosted on Vercel</span>
+        <span>Local engine: <code>http://127.0.0.1:8000</code></span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lightboxTitle">
+    <div class="lightbox-head">
+      <strong id="lightboxTitle">Screenshot</strong>
+      <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Close enlarged screenshot">×</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightboxImage" src="assets/dashboard-results.png" alt="">
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      "use strict";
+      document.documentElement.classList.add("js");
+
+      // Mobile navigation
+      var menuBtn = document.getElementById("menuBtn");
+      var nav = document.getElementById("primaryNav");
+      if (menuBtn && nav) {
+        menuBtn.addEventListener("click", function () {
+          var open = nav.classList.toggle("is-open");
+          menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        nav.addEventListener("click", function (event) {
+          if (event.target instanceof Element && event.target.closest("a")) {
+            nav.classList.remove("is-open");
+            menuBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      // Screenshot lightbox
+      var lightbox = document.getElementById("lightbox");
+      var lightboxImage = document.getElementById("lightboxImage");
+      var lightboxTitle = document.getElementById("lightboxTitle");
+      var lightboxClose = document.getElementById("lightboxClose");
+      if (lightbox && lightboxImage && lightboxTitle && typeof lightbox.showModal === "function") {
+        document.querySelectorAll("[data-shot]").forEach(function (trigger) {
+          trigger.addEventListener("click", function () {
+            lightboxImage.src = trigger.getAttribute("data-shot") || "";
+            lightboxImage.alt = trigger.getAttribute("aria-label") || "Dashboard screenshot";
+            lightboxTitle.textContent = trigger.getAttribute("data-title") || "Dashboard screenshot";
+            lightbox.showModal();
+          });
+        });
+        if (lightboxClose) {
+          lightboxClose.addEventListener("click", function () { lightbox.close(); });
+        }
+        lightbox.addEventListener("click", function (event) {
+          if (event.target === lightbox) lightbox.close();
+        });
+      }
+
+      // Copy quick-start commands
+      var copyBtn = document.getElementById("copyCodeBtn");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          var target = document.getElementById(copyBtn.getAttribute("data-copy-target") || "");
+          if (!target) return;
+          var text = (target.innerText || target.textContent || "").trim();
+          var label = copyBtn.querySelector("span");
+          function done(ok) {
+            if (label) label.textContent = ok ? "Copied!" : "Copy failed";
+            window.setTimeout(function () { if (label) label.textContent = "Copy"; }, 1700);
+          }
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+          } else {
+            try {
+              var area = document.createElement("textarea");
+              area.value = text;
+              area.setAttribute("readonly", "");
+              area.style.position = "fixed";
+              area.style.opacity = "0";
+              document.body.appendChild(area);
+              area.select();
+              var ok = document.execCommand("copy");
+              document.body.removeChild(area);
+              done(ok);
+            } catch (error) {
+              done(false);
+            }
+          }
+        });
+      }
+
+      // Footer year
+      var year = document.getElementById("year");
+      if (year) year.textContent = String(new Date().getFullYear());
+
+      // Reveal on scroll (content stays visible without JS or with reduced motion)
+      var revealNodes = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!("IntersectionObserver" in window) || reduceMotion) {
+        revealNodes.forEach(function (node) { node.classList.add("is-visible"); });
+      } else {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
+        revealNodes.forEach(function (node) { observer.observe(node); });
+      }
+    })();
+  </script>
+</body>
+</html>
