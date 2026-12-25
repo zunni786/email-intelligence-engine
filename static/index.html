@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Local email discovery, enrichment, and live SMTP verification dashboard.">
+  <title>Email Intelligence Engine</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1118'/%3E%3Cpath d='M14 20h36v24H14z' fill='none' stroke='%235eead4' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='m15 22 17 13 17-13' fill='none' stroke='%235eead4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    /* Hallmark · v2.0.0 · custom (app screen) · genre modern-minimal
+       critique: one scan rail leads into a data-first workbench; teal is the only action signal, with gold and violet reserved for people badges. */
+    :root {
+      --font-body: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+      --bg: #070b10;
+      --bg-glow-a: rgba(45, 212, 191, 0.10);
+      --bg-glow-b: rgba(251, 191, 36, 0.06);
+      --surface: #0d131c;
+      --surface-2: #111925;
+      --surface-3: #162131;
+      --surface-hover: #182536;
+      --border: #1e2a3a;
+      --border-strong: #2b3b50;
+      --overlay: rgba(3, 6, 10, 0.78);
+      --shadow: rgba(0, 0, 0, 0.55);
+      --shadow-soft: rgba(0, 0, 0, 0.28);
+      --text: #e8eef6;
+      --text-soft: #c7d2e0;
+      --muted: #8c9bb0;
+      --faint: #617086;
+      --accent: #5eead4;
+      --accent-strong: #2dd4bf;
+      --accent-ink: #042f2a;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-line: rgba(94, 234, 212, 0.34);
+      --blue: #7dd3fc;
+      --blue-soft: rgba(56, 189, 248, 0.13);
+      --blue-line: rgba(125, 211, 252, 0.32);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.13);
+      --green-line: rgba(74, 222, 128, 0.34);
+      --yellow: #facc15;
+      --yellow-soft: rgba(250, 204, 21, 0.13);
+      --yellow-line: rgba(250, 204, 21, 0.34);
+      --red: #fb7185;
+      --red-soft: rgba(251, 113, 133, 0.13);
+      --red-line: rgba(251, 113, 133, 0.34);
+      --gold: #fcd34d;
+      --gold-soft: rgba(251, 191, 36, 0.14);
+      --gold-line: rgba(252, 211, 77, 0.42);
+      --violet: #c4b5fd;
+      --violet-soft: rgba(167, 139, 250, 0.15);
+      --violet-line: rgba(196, 181, 253, 0.36);
+      --gray-soft: rgba(148, 163, 184, 0.12);
+      --gray-line: rgba(148, 163, 184, 0.26);
+      --focus: #99f6e4;
+      --transparent: transparent;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-pill: 999px;
+      --shadow-card: 0 18px 50px var(--shadow-soft);
+      --shell-width: 1760px;
+      --gutter: clamp(14px, 2.2vw, 32px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background:
+        radial-gradient(900px 420px at 8% -6%, var(--bg-glow-a), var(--transparent) 68%),
+        radial-gradient(800px 400px at 96% 0%, var(--bg-glow-b), var(--transparent) 70%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, a { -webkit-tap-highlight-color: var(--transparent); }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p { margin: 0; }
+    svg { display: block; flex: none; }
+    .hidden { display: none !important; }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    ::selection { background: var(--accent-line); color: var(--text); }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Scrollbars */
+    * { scrollbar-width: thin; scrollbar-color: var(--border-strong) var(--transparent); }
+    *::-webkit-scrollbar { width: 9px; height: 9px; }
+    *::-webkit-scrollbar-track { background: var(--transparent); }
+    *::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-pill); border: 2px solid var(--surface); }
+
+    .shell {
+      width: min(calc(100% - (var(--gutter) * 2)), var(--shell-width));
+      margin-inline: auto;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 20px 0 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 13px;
+      display: grid; place-items: center;
+      color: var(--accent);
+      background: var(--surface-2);
+      border: 1px solid var(--accent-line);
+      box-shadow: inset 0 1px 0 var(--border-strong), 0 8px 24px var(--shadow-soft);
+    }
+    .brand-copy { min-width: 0; }
+    .brand-name { font-size: 17px; font-weight: 680; letter-spacing: -0.015em; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .health-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .health-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 32px; padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px; font-weight: 560;
+      white-space: nowrap;
+    }
+    .health-pill strong { color: var(--text-soft); font-weight: 640; }
+    .health-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+    .health-pill.is-ok { border-color: var(--green-line); background: var(--green-soft); color: var(--green); }
+    .health-pill.is-ok .health-dot { background: var(--green); }
+    .health-pill.is-ok strong { color: var(--text); }
+    .health-pill.is-bad { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
+    .health-pill.is-bad .health-dot { background: var(--red); }
+    .health-pill.is-bad strong { color: var(--text); }
+    .health-pill.is-warn { border-color: var(--yellow-line); background: var(--yellow-soft); color: var(--yellow); }
+    .health-pill.is-warn .health-dot { background: var(--yellow); }
+    .health-pill.is-warn strong { color: var(--text); }
+
+    /* Control bar */
+    .control-bar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      flex-wrap: wrap;
+    }
+    .single-form { display: flex; align-items: center; gap: 10px; flex: 1 1 460px; min-width: 0; }
+    .input-wrap {
+      position: relative; flex: 1 1 auto; min-width: 0;
+      display: flex; align-items: center;
+    }
+    .input-wrap > svg {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--faint); pointer-events: none;
+    }
+    .input-wrap input {
+      width: 100%; min-width: 0; height: 48px;
+      padding: 0 14px 0 42px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text);
+      font-size: 15px;
+      transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    }
+    .input-wrap input::placeholder { color: var(--faint); }
+    .input-wrap input:hover { border-color: var(--faint); }
+    .input-wrap input:focus { outline: none; border-color: var(--accent-strong); background: var(--bg); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .input-wrap input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .control-divider { width: 1px; height: 32px; background: var(--border); flex: none; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 0 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--transparent);
+      font-size: 14px; font-weight: 640; letter-spacing: -0.005em;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease, opacity 150ms ease;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.48; }
+    .btn-primary {
+      min-height: 48px; padding: 0 20px;
+      background: var(--accent); color: var(--accent-ink);
+      box-shadow: 0 8px 22px var(--accent-soft);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--focus); }
+    .btn-secondary {
+      background: var(--surface-2); color: var(--text-soft);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--faint); color: var(--text); }
+    .btn-ghost {
+      background: var(--transparent); color: var(--muted);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
+    .btn-danger {
+      background: var(--red-soft); color: var(--red); border-color: var(--red-line);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--red-line); color: var(--text); }
+    .btn-sm { min-height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: var(--radius-sm); }
+    .btn-export {
+      min-height: 36px; padding: 0 12px;
+      background: var(--surface-2); color: var(--text-soft);
+      border-color: var(--border); font-size: 12.5px; font-weight: 600;
+    }
+    .btn-export:hover { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text); }
+    .btn-export.is-disabled { opacity: 0.45; pointer-events: none; }
+    .btn .spinner {
+      width: 15px; height: 15px; border-radius: 50%;
+      border: 2px solid currentColor; border-right-color: var(--transparent);
+      animation: spin 700ms linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Workspace layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+      padding: 18px 0 40px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky; top: 16px;
+      display: flex; flex-direction: column;
+      max-height: calc(100vh - 32px);
+      overflow: hidden;
+    }
+    .sidebar-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 18px 18px 12px;
+    }
+    .section-kicker { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+    .sidebar-head h2 { font-size: 16px; font-weight: 660; letter-spacing: -0.01em; }
+    .count-pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 28px; height: 26px; padding: 0 9px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-3); border: 1px solid var(--border);
+      color: var(--text-soft); font-size: 12px; font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    .search-box { position: relative; display: flex; align-items: center; margin: 0 14px 12px; }
+    .search-box > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+    .search-box input {
+      width: 100%; height: 38px; padding: 0 11px 0 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px; color: var(--text);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .search-box input::placeholder { color: var(--faint); }
+    .search-box input:hover { border-color: var(--border-strong); }
+    .search-box input:focus { outline: none; border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .search-box input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .domain-list {
+      flex: 1 1 auto; overflow-y: auto;
+      padding: 0 8px 10px;
+      min-height: 120px;
+    }
+    .domain-item {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 10px 10px;
+      border: 1px solid var(--transparent);
+      border-radius: var(--radius-md);
+      background: var(--transparent);
+      text-align: left;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .domain-item + .domain-item { margin-top: 2px; }
+    .domain-item:hover { background: var(--surface-2); }
+    .domain-item.is-active { background: var(--accent-soft); border-color: var(--accent-line); }
+    .domain-avatar {
+      width: 34px; height: 34px; border-radius: 10px; flex: none;
+      display: grid; place-items: center;
+      background: var(--surface-3); border: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; font-weight: 700;
+      text-transform: uppercase;
+    }
+    .domain-item.is-active .domain-avatar { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .domain-item-main { min-width: 0; flex: 1 1 auto; }
+    .domain-item-name {
+      display: block; font-size: 13.5px; font-weight: 620; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .domain-item-sub {
+      display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .domain-item-side { flex: none; text-align: right; }
+    .domain-item-score { display: block; font-size: 12px; font-weight: 680; color: var(--green); font-variant-numeric: tabular-nums; }
+    .domain-item-count { display: block; margin-top: 2px; font-size: 11px; color: var(--faint); }
+    .sidebar-empty { padding: 20px 16px; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.55; }
+
+    .content { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+    .content > * { min-width: 0; }
+
+    /* Live job panel */
+    .job-panel {
+      padding: 18px 20px 16px;
+      border-color: var(--accent-line);
+      background: var(--surface);
+    }
+    .job-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .job-kicker { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 3px; }
+    .job-title { font-size: 18px; font-weight: 670; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+    .job-sub { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      font-size: 12px; font-weight: 650; white-space: nowrap;
+    }
+    .status-badge.is-queued { color: var(--muted); background: var(--surface-2); border-color: var(--border-strong); }
+    .status-badge.is-running { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+    .status-badge.is-completed { color: var(--green); background: var(--green-soft); border-color: var(--green-line); }
+    .status-badge.is-failed, .status-badge.is-cancelled { color: var(--red); background: var(--red-soft); border-color: var(--red-line); }
+    .progress-track {
+      position: relative; height: 8px; margin-top: 16px;
+      border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 100%; border-radius: inherit;
+      background: var(--accent);
+      transform: scaleX(0); transform-origin: left center;
+      transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .job-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-top: 8px; font-size: 12.5px; color: var(--muted);
+    }
+    .job-current { display: inline-flex; align-items: center; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+    .job-progress-text { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pipeline-legend {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .pipeline-step {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: var(--radius-pill);
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); font-size: 11.5px; font-weight: 560;
+    }
+    .pipeline-step-index { color: var(--faint); font-variant-numeric: tabular-nums; }
+    .pipeline-sep { color: var(--faint); font-size: 11px; }
+    .log-console {
+      margin-top: 12px; max-height: 220px; min-height: 76px; overflow-y: auto;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono); font-size: 12px; line-height: 1.65;
+      color: var(--text-soft);
+      overflow-wrap: anywhere;
+    }
+    .log-line { padding: 1px 0; }
+    .log-line.is-error { color: var(--red); }
+    .log-line.is-warn { color: var(--yellow); }
+    .log-line.is-start { color: var(--accent); }
+    .log-line.is-success { color: var(--green); }
+    .log-empty { color: var(--faint); }
+
+    /* Inline error banner */
+    .error-banner {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--red-line); border-radius: var(--radius-md);
+      background: var(--red-soft); color: var(--text);
+      font-size: 13px; line-height: 1.5;
+    }
+    .error-banner-text { min-width: 0; overflow-wrap: anywhere; }
+    .error-dismiss {
+      flex: none; border: 0; background: var(--transparent); color: var(--red);
+      font-size: 12px; font-weight: 650; padding: 2px 4px; border-radius: var(--radius-sm);
+    }
+    .error-dismiss:hover { color: var(--text); }
+
+    /* Empty state */
+    .empty-state {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(240px, 0.88fr);
+      align-items: center; gap: clamp(20px, 4vw, 54px);
+      padding: clamp(28px, 5.4vw, 68px) clamp(22px, 4.6vw, 58px);
+      overflow: hidden;
+      position: relative;
+    }
+    .empty-copy { min-width: 0; position: relative; z-index: 1; }
+    .empty-kicker { font-size: 13px; font-weight: 620; color: var(--accent); margin-bottom: 14px; }
+    .empty-title {
+      font-size: clamp(34px, 4.7vw, 62px);
+      line-height: 1.02; letter-spacing: -0.045em; font-weight: 720;
+      color: var(--text);
+      max-width: 12ch;
+      overflow-wrap: break-word; min-width: 0;
+    }
+    .empty-lead {
+      margin-top: 18px; max-width: 52ch;
+      color: var(--muted); font-size: clamp(14px, 1.2vw, 16px); line-height: 1.65;
+    }
+    .empty-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .empty-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .empty-step {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted);
+      margin-right: 12px;
+    }
+    .empty-step-num { color: var(--accent); font-weight: 680; font-variant-numeric: tabular-nums; }
+    .empty-visual { position: relative; display: grid; place-items: center; min-height: 270px; min-width: 0; }
+    .radar {
+      position: relative; width: min(330px, 30vw); aspect-ratio: 1 / 1; min-width: 240px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-soft), var(--transparent) 68%);
+    }
+    .radar-ring { position: absolute; border-radius: 50%; border: 1px solid var(--border); }
+    .radar-ring.r1 { inset: 0; border-color: var(--border-strong); }
+    .radar-ring.r2 { inset: 15%; }
+    .radar-ring.r3 { inset: 31%; border-color: var(--accent-line); }
+    .radar-axis { position: absolute; background: var(--border); }
+    .radar-axis.h { left: 0; right: 0; top: 50%; height: 1px; }
+    .radar-axis.v { top: 0; bottom: 0; left: 50%; width: 1px; }
+    .radar-core {
+      position: relative; z-index: 1;
+      width: 62px; height: 62px; border-radius: 17px;
+      display: grid; place-items: center;
+      background: var(--surface-2); border: 1px solid var(--accent-line);
+      color: var(--accent);
+      box-shadow: 0 0 0 9px var(--accent-soft), 0 20px 48px var(--shadow);
+    }
+    .radar-pulse {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1px solid var(--accent-line);
+      animation: radar-pulse 3.8s ease-out infinite;
+    }
+    .radar-pulse.p2 { animation-delay: 1.9s; }
+    @keyframes radar-pulse {
+      0% { transform: scale(0.38); opacity: 0.75; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+    .radar-node {
+      position: absolute; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); border: 2px solid var(--surface);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .radar-node.n1 { top: 15%; left: 61%; }
+    .radar-node.n2 { top: 59%; left: 9%; width: 8px; height: 8px; background: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+    .radar-node.n3 { top: 72%; left: 73%; width: 7px; height: 7px; background: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+    .radar-node.n4 { top: 26%; left: 24%; width: 6px; height: 6px; background: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
+
+    /* Result header */
+    .result-section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .result-hero { padding: 22px 22px 20px; min-width: 0; }
+    .result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .result-heading { min-width: 0; flex: 1 1 320px; }
+    .result-domain-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
+    .result-domain {
+      font-size: clamp(24px, 3vw, 36px); line-height: 1.12; font-weight: 710; letter-spacing: -0.035em;
+      overflow-wrap: anywhere; min-width: 0;
+    }
+    .cache-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-line); background: var(--accent-soft);
+      color: var(--accent); font-size: 11.5px; font-weight: 620; white-space: nowrap;
+    }
+    .result-company { margin-top: 6px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .result-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .meta-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 10px; border-radius: var(--radius-sm);
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); white-space: nowrap;
+    }
+    .meta-chip strong { color: var(--text-soft); font-weight: 630; }
+    .meta-chip code { font-family: var(--font-mono); color: var(--accent); font-size: 12px; letter-spacing: -0.01em; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 18px; padding: 15px 0;
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .stat { min-width: 0; padding: 0 18px; border-left: 1px solid var(--border); }
+    .stat:first-child { padding-left: 0; border-left: 0; }
+    .stat-label { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat-value {
+      display: block; margin-top: 4px;
+      font-size: clamp(24px, 2.7vw, 32px); line-height: 1.12; font-weight: 720; letter-spacing: -0.03em;
+      color: var(--text); font-variant-numeric: tabular-nums;
+    }
+    .stat.is-accent .stat-value { color: var(--accent); }
+    .export-row {
+      display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap;
+      padding-top: 16px;
+    }
+    .export-label { font-size: 12px; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+    .export-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .bulk-export-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
+      padding: 12px 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+    }
+    .bulk-export-copy { min-width: 0; }
+    .bulk-export-title { font-size: 13px; font-weight: 640; color: var(--text); }
+    .bulk-export-sub { margin-top: 2px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+
+    /* Emails panel and table */
+    .emails-panel { overflow: hidden; min-width: 0; }
+    .tabs-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+    }
+    .tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .tab {
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 36px; padding: 0 12px;
+      border: 1px solid var(--transparent); border-radius: var(--radius-pill);
+      background: var(--transparent); color: var(--muted);
+      font-size: 13px; font-weight: 620; white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .tab:hover { color: var(--text); background: var(--surface-2); }
+    .tab.is-active { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+    .tab-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 22px; height: 20px; padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-3); color: var(--text-soft);
+      font-size: 11px; font-weight: 680; font-variant-numeric: tabular-nums;
+    }
+    .tab.is-active .tab-count { background: var(--accent); color: var(--accent-ink); }
+    .table-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .table-tools .search-box { margin: 0; width: 196px; }
+    .table-tools .search-box input { height: 34px; font-size: 12.5px; }
+    .select-wrap { position: relative; display: inline-flex; align-items: center; }
+    .select-wrap svg { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+    .select-input {
+      height: 34px; padding: 0 28px 0 10px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--text-soft); font-size: 12.5px; font-weight: 560;
+      appearance: none; -webkit-appearance: none;
+      transition: border-color 150ms ease;
+    }
+    .select-input:hover { border-color: var(--border-strong); }
+    .select-input:focus { outline: none; border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .select-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .table-wrap { overflow-x: auto; min-width: 0; }
+    .email-table { width: 100%; min-width: 980px; border-collapse: collapse; }
+    .email-table thead th {
+      padding: 11px 16px; text-align: left;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .email-table tbody td {
+      padding: 13px 16px; vertical-align: middle;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-soft); font-size: 13px;
+    }
+    .email-table tbody tr:last-child td { border-bottom: 0; }
+    .email-table tbody tr { transition: background-color 120ms ease; }
+    .email-table tbody tr:hover { background: var(--surface-2); }
+    .email-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .email-address { font-family: var(--font-mono); font-size: 12.5px; color: var(--text); overflow-wrap: anywhere; }
+    .copy-btn {
+      flex: none; width: 28px; height: 28px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--transparent); border: 1px solid var(--transparent); border-radius: var(--radius-sm);
+      color: var(--faint);
+      transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+    }
+    .copy-btn:hover { background: var(--surface-3); border-color: var(--border-strong); color: var(--accent); }
+    .copy-btn.is-copied { color: var(--green); border-color: var(--green-line); background: var(--green-soft); }
+    .person-name { font-size: 13.5px; font-weight: 620; color: var(--text); overflow-wrap: anywhere; }
+    .person-unknown { color: var(--faint); font-weight: 560; }
+    .person-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+    .person-role { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; max-width: 250px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+      font-size: 11.5px; font-weight: 640; line-height: 1.4; white-space: nowrap;
+    }
+    .badge-gold { color: var(--gold); background: var(--gold-soft); border-color: var(--gold-line); }
+    .badge-violet { color: var(--violet); background: var(--violet-soft); border-color: var(--violet-line); }
+    .badge-jobs { color: var(--blue); background: var(--blue-soft); border-color: var(--blue-line); }
+    .badge-general { color: var(--muted); background: var(--gray-soft); border-color: var(--gray-line); }
+    .badge-source { color: var(--text-soft); background: var(--surface-2); border-color: var(--border); font-weight: 560; }
+    .badge-source.is-ai { color: var(--violet); background: var(--violet-soft); border-color: var(--violet-line); }
+    .badge-source.is-osint { color: var(--blue); background: var(--blue-soft); border-color: var(--blue-line); }
+    .badge-source.is-pdf { color: var(--gold); background: var(--gold-soft); border-color: var(--gold-line); }
+    .badge-status.is-verified { color: var(--green); background: var(--green-soft); border-color: var(--green-line); }
+    .badge-status.is-high { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+    .badge-status.is-risky { color: var(--yellow); background: var(--yellow-soft); border-color: var(--yellow-line); }
+    .badge-status.is-invalid { color: var(--red); background: var(--red-soft); border-color: var(--red-line); }
+    .score-cell { min-width: 134px; }
+    .score-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .score-value { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .score-track { height: 6px; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+    .score-fill { display: block; height: 100%; border-radius: inherit; }
+    .score-high .score-value { color: var(--green); }
+    .score-high .score-fill { background: var(--green); }
+    .score-mid .score-value { color: var(--yellow); }
+    .score-mid .score-fill { background: var(--yellow); }
+    .score-low .score-value { color: var(--red); }
+    .score-low .score-fill { background: var(--red); }
+    .table-status { padding: 34px 18px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .table-status strong { display: block; color: var(--text-soft); font-weight: 640; margin-bottom: 4px; }
+    .table-status.is-summary { padding: 10px 16px; text-align: left; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+    .table-empty-row td { padding: 36px 18px !important; text-align: center; color: var(--muted) !important; }
+
+    /* Bulk upload dialog */
+    .modal {
+      width: min(640px, calc(100vw - 24px));
+      max-height: calc(100vh - 24px);
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 32px 100px var(--shadow);
+      overflow: hidden;
+    }
+    .modal[open] { animation: modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .modal::backdrop { background: var(--overlay); backdrop-filter: blur(4px); }
+    @keyframes modal-in {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-inner { display: flex; flex-direction: column; max-height: calc(100vh - 26px); }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+      padding: 20px 20px 16px; border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 20px; font-weight: 680; letter-spacing: -0.025em; line-height: 1.25; }
+    .modal-sub { margin-top: 5px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .icon-btn {
+      flex: none; width: 34px; height: 34px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted);
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
+    .modal-body {
+      display: flex; flex-direction: column; gap: 16px;
+      padding: 18px 20px; overflow-y: auto;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 13px; font-weight: 620; color: var(--text-soft); }
+    .field-hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .modal-error {
+      padding: 10px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--red-line); background: var(--red-soft); color: var(--red);
+      font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere;
+    }
+    .textarea {
+      width: 100%; min-height: 148px; resize: vertical;
+      padding: 12px 13px;
+      border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .textarea::placeholder { color: var(--faint); }
+    .textarea:hover { border-color: var(--faint); }
+    .textarea:focus { outline: none; border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .dropzone {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 13px 14px;
+      border: 1px dashed var(--border-strong); border-radius: var(--radius-md);
+      background: var(--surface-2);
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .dropzone.is-dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .file-pick { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 240px; }
+    .file-pick-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex: none;
+      display: grid; place-items: center;
+      background: var(--surface-3); border: 1px solid var(--border); color: var(--accent);
+    }
+    .file-pick-copy { min-width: 0; }
+    .file-pick-title { font-size: 13px; font-weight: 620; color: var(--text-soft); }
+    .file-pick-name { margin-top: 2px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .dropzone-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+    .file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .file-input:focus-visible + label, .dropzone-actions .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .check-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 13px; border-radius: var(--radius-md);
+      background: var(--surface-2); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      flex: none; width: 16px; height: 16px; margin: 2px 0 0;
+      accent-color: var(--accent); cursor: pointer;
+    }
+    .check-title { display: block; font-size: 13px; font-weight: 610; color: var(--text-soft); }
+    .check-hint { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .modal-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 20px 18px; border-top: 1px solid var(--border);
+    }
+    .modal-count { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .modal-count strong { color: var(--text-soft); font-weight: 640; }
+    .modal-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+    /* Toasts */
+    .toast-region {
+      position: fixed; right: 18px; bottom: 18px; z-index: 80;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+      width: min(360px, calc(100vw - 28px));
+      pointer-events: none;
+    }
+    .toast {
+      display: flex; align-items: flex-start; gap: 9px;
+      max-width: 100%; padding: 11px 13px;
+      border-radius: var(--radius-md); border: 1px solid var(--border-strong);
+      background: var(--surface-2); color: var(--text-soft);
+      box-shadow: 0 16px 44px var(--shadow);
+      font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere;
+      animation: toast-in 180ms ease-out;
+      pointer-events: auto;
+    }
+    .toast.is-success { border-color: var(--green-line); background: var(--surface-2); color: var(--text); }
+    .toast.is-success svg { color: var(--green); }
+    .toast.is-error { border-color: var(--red-line); background: var(--surface-2); color: var(--text); }
+    .toast.is-error svg { color: var(--red); }
+    .toast.is-info svg { color: var(--accent); }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .noscript {
+      margin: 14px var(--gutter) 0; padding: 12px 14px;
+      border: 1px solid var(--yellow-line); background: var(--yellow-soft); color: var(--yellow);
+      border-radius: var(--radius-md); font-size: 13px;
+    }
+
+    /* Quick toggle, job controls, job history, Gemini test */
+    .topbar-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .gemini-test-btn { min-height: 32px; padding: 0 10px; font-size: 12px; }
+    .gemini-test-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 32px; padding: 5px 10px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--muted); font-size: 11.5px; font-weight: 560;
+      max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .gemini-test-status.is-ok { border-color: var(--green-line); background: var(--green-soft); color: var(--green); }
+    .gemini-test-status.is-bad { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
+    .quick-toggle {
+      display: inline-flex; align-items: center; gap: 7px; flex: none;
+      min-height: 48px; padding: 0 12px;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--surface-2); color: var(--text-soft);
+      font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+      user-select: none;
+    }
+    .quick-toggle:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+    .quick-toggle:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+    .quick-toggle input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+    .quick-toggle:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .job-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .job-stage-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; min-height: 18px; }
+    .job-stage-detail { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .job-stage-detail.is-active { color: var(--accent); }
+    .job-failed-info { font-size: 12px; color: var(--red); overflow-wrap: anywhere; }
+    .pipeline-step { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
+    .pipeline-step.is-done { color: var(--green); background: var(--green-soft); border-color: var(--green-line); }
+    .pipeline-step.is-done .pipeline-step-index { color: var(--green); }
+    .pipeline-step.is-active { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .pipeline-step.is-active .pipeline-step-index { color: var(--accent); }
+    .pipeline-step.is-skipped { opacity: 0.45; }
+    .job-history-panel { padding: 14px 16px 12px; }
+    .job-history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .job-history-title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+    .job-history-list { display: flex; flex-direction: column; gap: 2px; max-height: 248px; overflow-y: auto; }
+    .job-history-empty { padding: 10px 4px; font-size: 12.5px; color: var(--muted); }
+    .job-history-item {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 8px 9px; border-radius: var(--radius-sm);
+      border: 1px solid var(--transparent); background: var(--transparent);
+      color: var(--text-soft); text-align: left; font-size: 12.5px;
+      transition: background-color 130ms ease, border-color 130ms ease;
+    }
+    .job-history-item:hover { background: var(--surface-2); border-color: var(--border); }
+    .job-history-item.is-selected { background: var(--accent-soft); border-color: var(--accent-line); }
+    .job-history-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--faint); }
+    .job-history-item.is-running .job-history-dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .job-history-item.is-completed .job-history-dot { background: var(--green); }
+    .job-history-item.is-failed .job-history-dot, .job-history-item.is-cancelled .job-history-dot { background: var(--red); }
+    .job-history-item.is-queued .job-history-dot { background: var(--muted); }
+    .job-history-main { min-width: 0; flex: 1 1 auto; }
+    .job-history-name { display: block; font-weight: 620; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .job-history-meta { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+    .job-history-side { flex: none; text-align: right; }
+    .job-history-status { display: block; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .job-history-item.is-running .job-history-status { color: var(--accent); }
+    .job-history-item.is-completed .job-history-status { color: var(--green); }
+    .job-history-item.is-failed .job-history-status, .job-history-item.is-cancelled .job-history-status { color: var(--red); }
+    .job-history-time { display: block; margin-top: 1px; font-size: 11px; color: var(--faint); white-space: nowrap; }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .workspace { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); }
+      .empty-title { font-size: clamp(32px, 4.4vw, 52px); }
+      .table-tools .search-box { width: 170px; }
+    }
+    @media (max-width: 1020px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; max-height: 330px; }
+      .domain-list { max-height: 220px; }
+      .empty-state { grid-template-columns: minmax(0, 1fr) minmax(200px, 0.72fr); }
+      .radar { width: min(280px, 34vw); min-width: 200px; }
+      .empty-visual { min-height: 220px; }
+    }
+    @media (max-width: 760px) {
+      body { font-size: 14px; }
+      .topbar { padding: 14px 0 12px; gap: 12px; }
+      .brand-mark { width: 38px; height: 38px; border-radius: 11px; }
+      .health-pills { gap: 6px; }
+      .health-pill { min-height: 29px; padding: 4px 9px; font-size: 11.5px; }
+      .control-bar { padding: 10px; gap: 9px; border-radius: var(--radius-md); }
+      .single-form { flex: 1 1 100%; flex-wrap: wrap; gap: 8px; }
+      .input-wrap { flex: 1 1 100%; }
+      .single-form .btn-primary { flex: 1 1 100%; }
+      .quick-toggle { flex: 1 1 100%; min-height: 42px; justify-content: center; }
+      .job-head-actions { width: 100%; }
+      .control-divider { display: none; }
+      .control-bar > .btn-secondary { flex: 1 1 100%; min-height: 42px; }
+      .workspace { gap: 12px; padding: 12px 0 28px; }
+      .sidebar { max-height: 300px; }
+      .empty-state { grid-template-columns: minmax(0, 1fr); padding: 26px 20px 28px; gap: 8px; }
+      .empty-visual { display: none; }
+      .empty-title { max-width: 14ch; }
+      .empty-steps { margin-top: 22px; padding-top: 16px; }
+      .result-hero { padding: 18px 16px 16px; }
+      .result-actions { flex: 1 1 100%; }
+      .result-actions .btn { flex: 1 1 auto; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; border-bottom: 0; }
+      .stat { padding: 13px 12px; border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+      .stat:nth-child(odd) { padding-left: 0; border-left: 0; }
+      .stat:nth-child(even) { padding-right: 0; }
+      .export-row { align-items: flex-start; }
+      .export-label { flex: 1 1 100%; }
+      .export-buttons { width: 100%; }
+      .export-buttons .btn { flex: 1 1 auto; white-space: normal; text-align: center; }
+      .tabs-row { padding: 10px 12px; }
+      .tabs { width: 100%; }
+      .tab { flex: 1 1 auto; justify-content: center; padding: 0 9px; font-size: 12.5px; }
+      .table-tools { width: 100%; }
+      .table-tools .search-box { flex: 1 1 150px; width: auto; }
+      .bulk-export-bar { align-items: flex-start; }
+      .modal-head, .modal-body, .modal-foot { padding-left: 16px; padding-right: 16px; }
+      .modal-actions { width: 100%; }
+      .modal-actions .btn { flex: 1 1 auto; }
+    }
+    @media (max-width: 520px) {
+      .brand-sub { display: none; }
+      .brand-name { font-size: 16px; }
+      .health-pill { padding: 4px 8px; }
+      .empty-title { font-size: clamp(32px, 10vw, 42px); }
+      .empty-step { margin-right: 0; }
+      .result-domain { font-size: 25px; }
+      .cache-badge { font-size: 11px; }
+      .modal-sub { font-size: 12.5px; }
+      .dropzone-actions { width: 100%; }
+      .dropzone-actions .btn { flex: 1 1 auto; }
+      .toast-region { right: 12px; bottom: 12px; width: calc(100vw - 24px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .radar-pulse { animation: none; opacity: 0.42; }
+      .radar-pulse.p2 { opacity: 0.22; }
+      .progress-fill { transition: none; }
+      .btn:active:not(:disabled) { transform: none; }
+    }
+  </style>
+  </style>
+</head>
+<body>
+  <noscript>
+    <div class="noscript">JavaScript is required for scanning, live progress, and the results table. The REST API remains available at <code>/api/health</code> and <code>/docs</code>.</div>
+  </noscript>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m4 7 8 6 8-6"></path></svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">Email Intelligence Engine</div>
+          <div class="brand-sub">Local discovery, enrichment, and verification</div>
+        </div>
+      </div>
+      <div class="topbar-tools">
+        <div class="health-pills" aria-label="System status">
+          <span class="health-pill" id="healthApiPill"><span class="health-dot" aria-hidden="true"></span>API <strong id="healthApiText">checking</strong></span>
+          <span class="health-pill" id="healthMongoPill"><span class="health-dot" aria-hidden="true"></span>MongoDB <strong id="healthMongoText">checking</strong></span>
+          <span class="health-pill" id="healthGeminiPill"><span class="health-dot" aria-hidden="true"></span>Gemini <strong id="healthGeminiText">checking</strong></span>
+        </div>
+        <button id="geminiTestBtn" class="btn btn-ghost gemini-test-btn" type="button" title="Send a minimal live request to Gemini to verify the API key and model.">
+          <span id="geminiTestBtnLabel">Test Gemini</span>
+        </button>
+        <span class="gemini-test-status hidden" id="geminiTestStatus" role="status"></span>
+      </div>
+    </header>
+
+    <section class="control-bar" aria-label="Scan controls">
+      <form id="singleScanForm" class="single-form" novalidate>
+        <label class="sr-only" for="domainInput">Domain name or website URL</label>
+        <div class="input-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"></path></svg>
+          <input id="domainInput" name="domain" type="text" inputmode="url" placeholder="company.com or https://company.com/careers" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048">
+        </div>
+        <label class="quick-toggle" for="quickScanToggle" title="Quick scan: max 6 pages, 1 PDF, skips sitemap discovery and runs GitHub-only OSINT.">
+          <input id="quickScanToggle" type="checkbox">
+          <span>Quick scan</span>
+        </label>
+        <button id="singleScanBtn" class="btn btn-primary" type="submit">
+          <span id="singleScanBtnLabel">Scan Domain</span>
+        </button>
+      </form>
+      <div class="control-divider" aria-hidden="true"></div>
+      <button id="openBulkBtn" class="btn btn-secondary" type="button">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>
+        Bulk Upload (20–100 Domains)
+      </button>
+    </section>
+
+    <main class="workspace">
+      <aside class="sidebar card" aria-label="Smart Cache history">
+        <div class="sidebar-head">
+          <div>
+            <p class="section-kicker">Smart Cache</p>
+            <h2>Scanned domains</h2>
+          </div>
+          <span class="count-pill" id="domainCount" aria-label="Cached domain count">0</span>
+        </div>
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+          <label class="sr-only" for="domainSearch">Search scanned domains</label>
+          <input id="domainSearch" type="search" placeholder="Search domains" autocomplete="off">
+        </div>
+        <div class="domain-list" id="domainList" aria-label="Scanned domains">
+          <p class="sidebar-empty">No domains scanned yet. Your local scan history will appear here.</p>
+        </div>
+      </aside>
+
+      <div class="content">
+        <div class="error-banner hidden" id="errorBanner" role="alert">
+          <span class="error-banner-text" id="errorBannerText"></span>
+          <button class="error-dismiss" id="errorDismissBtn" type="button">Dismiss</button>
+        </div>
+
+        <section class="job-panel card hidden" id="jobPanel" aria-label="Live scan progress">
+          <div class="job-head">
+            <div>
+              <p class="job-kicker" id="jobKicker">Scan queue</p>
+              <h2 class="job-title" id="jobTitle">Preparing scan...</h2>
+              <p class="job-sub" id="jobSub">Progress and step logs update automatically.</p>
+            </div>
+            <div class="job-head-actions">
+              <button class="btn btn-danger btn-sm" id="cancelJobBtn" type="button" hidden>Cancel Scan</button>
+              <button class="btn btn-secondary btn-sm" id="retryFailedBtn" type="button" hidden>Retry Failed</button>
+              <span class="status-badge is-queued" id="jobStatusBadge">Queued</span>
+            </div>
+          </div>
+          <div class="progress-track" id="jobProgressTrack" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="jobProgressFill"></div>
+          </div>
+          <div class="job-meta">
+            <span class="job-current">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+              <span id="jobCurrentDomain">Waiting in queue</span>
+            </span>
+            <span class="job-progress-text" id="jobProgressText">0 / 0 domains</span>
+          </div>
+          <div class="job-stage-row">
+            <span class="job-stage-detail" id="jobStageDetail" aria-live="polite"></span>
+            <span class="job-failed-info hidden" id="jobFailedInfo"></span>
+          </div>
+          <div class="pipeline-legend" id="pipelineLegend" aria-label="Pipeline stages">
+            <span class="pipeline-step" data-stage="crawl"><span class="pipeline-step-index">01</span>Crawling</span>
+            <span class="pipeline-sep" aria-hidden="true">/</span>
+            <span class="pipeline-step" data-stage="osint"><span class="pipeline-step-index">02</span>OSINT</span>
+            <span class="pipeline-sep" aria-hidden="true">/</span>
+            <span class="pipeline-step" data-stage="gemini"><span class="pipeline-step-index">03</span>Gemini AI</span>
+            <span class="pipeline-sep" aria-hidden="true">/</span>
+            <span class="pipeline-step" data-stage="permute"><span class="pipeline-step-index">04</span>Permuting</span>
+            <span class="pipeline-sep" aria-hidden="true">/</span>
+            <span class="pipeline-step" data-stage="verify"><span class="pipeline-step-index">05</span>SMTP Verifying</span>
+            <span class="pipeline-sep" aria-hidden="true">/</span>
+            <span class="pipeline-step" data-stage="save"><span class="pipeline-step-index">06</span>Saving</span>
+          </div>
+          <div class="log-console" id="jobLog" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+            <div class="log-empty">Waiting for worker logs...</div>
+          </div>
+        </section>
+
+        <section class="job-history-panel card hidden" id="jobHistoryPanel" aria-label="Recent scan jobs">
+          <div class="job-history-head">
+            <div>
+              <p class="section-kicker">Job history</p>
+              <h2 class="job-history-title">Recent scans</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="jobHistoryRefreshBtn" type="button">Refresh</button>
+          </div>
+          <div class="job-history-list" id="jobHistoryList" aria-label="Recent scan jobs">
+            <p class="job-history-empty">No scan jobs yet. Start a single or bulk scan to see it here.</p>
+          </div>
+        </section>
+
+        <section class="empty-state card" id="emptyState" aria-label="Start a scan">
+          <div class="empty-copy">
+            <p class="empty-kicker">Local email intelligence</p>
+            <h1 class="empty-title">Every inbox, traced from the open web.</h1>
+            <p class="empty-lead">Enter a domain to crawl public pages, find employee emails, infer corporate patterns, and verify every candidate over live SMTP. Results stay in your local MongoDB Smart Cache.</p>
+            <div class="empty-actions">
+              <button class="btn btn-secondary" id="emptyBulkBtn" type="button">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>
+                Bulk upload domains
+              </button>
+            </div>
+            <div class="empty-steps" aria-label="How the pipeline works">
+              <span class="empty-step"><span class="empty-step-num">01</span>Crawl &amp; OSINT</span>
+              <span class="empty-step"><span class="empty-step-num">02</span>Gemini enrichment</span>
+              <span class="empty-step"><span class="empty-step-num">03</span>Permute &amp; verify</span>
+            </div>
+          </div>
+          <div class="empty-visual" aria-hidden="true">
+            <div class="radar">
+              <span class="radar-ring r1"></span>
+              <span class="radar-ring r2"></span>
+              <span class="radar-ring r3"></span>
+              <span class="radar-axis h"></span>
+              <span class="radar-axis v"></span>
+              <span class="radar-pulse"></span>
+              <span class="radar-pulse p2"></span>
+              <span class="radar-core">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m4 7 8 6 8-6"></path></svg>
+              </span>
+              <span class="radar-node n1"></span>
+              <span class="radar-node n2"></span>
+              <span class="radar-node n3"></span>
+              <span class="radar-node n4"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="result-section hidden" id="resultSection" aria-label="Domain scan results">
+          <div class="result-hero card">
+            <div class="result-top">
+              <div class="result-heading">
+                <div class="result-domain-line">
+                  <h1 class="result-domain" id="resultDomain">—</h1>
+                  <span class="cache-badge" id="cacheBadge">Cached</span>
+                </div>
+                <p class="result-company" id="resultCompany"></p>
+              </div>
+              <div class="result-actions">
+                <button class="btn btn-secondary" id="freshRescanBtn" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"></path><path d="M20 4v7h-7"></path></svg>
+                  Fresh Re-Scan
+                </button>
+                <button class="btn btn-danger" id="deleteDomainBtn" type="button" title="Delete this domain and all of its cached emails from MongoDB.">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path><path d="M10 11v6M14 11v6"></path></svg>
+                  Delete Domain
+                </button>
+              </div>
+            </div>
+            <div class="meta-row">
+              <div class="meta-chip"><span>Detected pattern</span><code id="metaPattern">—</code></div>
+              <div class="meta-chip"><span>Catch-all</span><strong id="metaCatchAll">—</strong></div>
+            </div>
+            <div class="stats-grid" aria-label="Domain summary counts">
+              <div class="stat">
+                <span class="stat-label">Total emails</span>
+                <strong class="stat-value" id="statTotal">0</strong>
+              </div>
+              <div class="stat is-accent">
+                <span class="stat-label">80%+ verified</span>
+                <strong class="stat-value" id="statVerified">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Jobs &amp; HR</span>
+                <strong class="stat-value" id="statJobs">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Decision makers</span>
+                <strong class="stat-value" id="statDecision">0</strong>
+              </div>
+            </div>
+            <div class="export-row">
+              <span class="export-label">CSV exports</span>
+              <div class="export-buttons">
+                <a class="btn btn-export" id="exportAllBtn" href="#" download>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7.5 11 4.5 4.5 4.5-4.5"></path><path d="M5 20h14"></path></svg>
+                  Export All (CSV)
+                </a>
+                <a class="btn btn-export" id="exportVerifiedBtn" href="#" download>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7.5 11 4.5 4.5 4.5-4.5"></path><path d="M5 20h14"></path></svg>
+                  Export Only 80%+ Verified (CSV)
+                </a>
+                <a class="btn btn-export" id="exportJobsBtn" href="#" download>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7.5 11 4.5 4.5 4.5-4.5"></path><path d="M5 20h14"></path></svg>
+                  Export Only Jobs &amp; HR (CSV)
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="bulk-export-bar hidden" id="bulkExportBar" aria-label="Bulk job exports">
+            <div class="bulk-export-copy">
+              <div class="bulk-export-title" id="bulkExportTitle">Bulk job exports</div>
+              <div class="bulk-export-sub" id="bulkExportSub">Download records across every cached domain in this job.</div>
+            </div>
+            <div class="export-buttons">
+              <a class="btn btn-export" id="bulkExportAllBtn" href="#" download>Bulk Export All (CSV)</a>
+              <a class="btn btn-export" id="bulkExportVerifiedBtn" href="#" download>Bulk Export 80%+ (CSV)</a>
+              <a class="btn btn-export" id="bulkExportJobsBtn" href="#" download>Bulk Export Jobs &amp; HR (CSV)</a>
+            </div>
+          </div>
+
+          <section class="emails-panel card" aria-label="Email records">
+            <div class="tabs-row">
+              <div class="tabs" role="tablist" aria-label="Email category tabs">
+                <button class="tab is-active" id="tabAll" type="button" role="tab" aria-selected="true" aria-controls="emailTablePanel" data-tab="all" tabindex="0">
+                  All Emails <span class="tab-count" id="tabCountAll">0</span>
+                </button>
+                <button class="tab" id="tabJobs" type="button" role="tab" aria-selected="false" aria-controls="emailTablePanel" data-tab="jobs_hr" tabindex="-1">
+                  Jobs &amp; HR Emails <span class="tab-count" id="tabCountJobs">0</span>
+                </button>
+                <button class="tab" id="tabDecision" type="button" role="tab" aria-selected="false" aria-controls="emailTablePanel" data-tab="decision_makers" tabindex="-1">
+                  Decision Makers <span class="tab-count" id="tabCountDecision">0</span>
+                </button>
+              </div>
+              <div class="table-tools">
+                <div class="select-wrap">
+                  <label class="sr-only" for="minScoreFilter">Minimum authenticity score</label>
+                  <select class="select-input" id="minScoreFilter">
+                    <option value="0">All scores</option>
+                    <option value="80">80%+ verified</option>
+                    <option value="50">50%+</option>
+                    <option value="90">90%+</option>
+                  </select>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                </div>
+                <div class="search-box">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+                  <label class="sr-only" for="emailSearch">Filter emails in this domain</label>
+                  <input id="emailSearch" type="search" placeholder="Filter this domain..." autocomplete="off">
+                </div>
+              </div>
+            </div>
+            <div id="emailTablePanel" role="tabpanel" aria-labelledby="tabAll">
+              <div class="table-wrap">
+                <table class="email-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Email Address</th>
+                      <th scope="col">Name &amp; Role</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">Verification Status</th>
+                      <th scope="col">Authenticity Score</th>
+                    </tr>
+                  </thead>
+                  <tbody id="emailTableBody">
+                    <tr class="table-empty-row"><td colspan="6">Select a cached domain or run a scan to see email records.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-status hidden" id="tableStatus" role="status"></div>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="modal" id="bulkModal" aria-labelledby="bulkModalTitle" aria-describedby="bulkModalSub">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="bulkModalTitle">Bulk upload domains</h2>
+          <p class="modal-sub" id="bulkModalSub">Queue up to 100 domains per job, with 20–100 recommended for a full batch. One worker scans them in order and streams progress to the console.</p>
+        </div>
+        <button class="icon-btn" id="bulkCloseBtn" type="button" aria-label="Close bulk upload dialog">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <form id="bulkForm" novalidate>
+        <div class="modal-body">
+          <div class="modal-error hidden" id="bulkError" role="alert"></div>
+          <div class="field">
+            <label class="field-label" for="bulkDomainsText">Paste domains</label>
+            <textarea class="textarea" id="bulkDomainsText" placeholder="acme.com&#10;northwind.io&#10;https://www.globex.example/careers" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+            <span class="field-hint">One domain or URL per line. Header rows in CSV files are skipped and duplicate domains are removed automatically.</span>
+          </div>
+          <div class="field">
+            <span class="field-label" id="bulkFileLabel">Or upload a .txt or .csv file</span>
+            <div class="dropzone" id="bulkDropzone" aria-labelledby="bulkFileLabel">
+              <div class="file-pick">
+                <span class="file-pick-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M12 11v6"></path><path d="m9.5 13.5 2.5-2.5 2.5 2.5"></path></svg>
+                </span>
+                <div class="file-pick-copy">
+                  <div class="file-pick-title" id="bulkFileName">Drop a CSV or TXT file here</div>
+                  <div class="file-pick-name" id="bulkFileHint">Maximum 2 MB. CSV only, no Excel workbooks.</div>
+                </div>
+              </div>
+              <div class="dropzone-actions">
+                <input class="file-input" id="bulkFileInput" type="file" accept=".txt,.csv,text/plain,text/csv" tabindex="-1" aria-hidden="true">
+                <button class="btn btn-secondary btn-sm" id="bulkFilePickBtn" type="button">Choose file</button>
+                <button class="btn btn-ghost btn-sm hidden" id="bulkFileClearBtn" type="button">Remove</button>
+              </div>
+            </div>
+          </div>
+          <label class="check-row" for="bulkForceRescan">
+            <input id="bulkForceRescan" type="checkbox">
+            <span>
+              <span class="check-title">Force fresh re-scan</span>
+              <span class="check-hint">Ignore Smart Cache entries and crawl every domain again.</span>
+            </span>
+          </label>
+          <label class="check-row" for="bulkQuickScan">
+            <input id="bulkQuickScan" type="checkbox">
+            <span>
+              <span class="check-title">Quick scan mode</span>
+              <span class="check-hint">Cap each domain to 6 pages and 1 PDF, skip sitemap discovery, and run GitHub-only OSINT. Faster for large lists.</span>
+            </span>
+          </label>
+        </div>
+        <div class="modal-foot">
+          <span class="modal-count" id="bulkCount">0 domains ready</span>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="bulkCancelBtn" type="button">Cancel</button>
+            <button class="btn btn-primary" id="bulkSubmitBtn" type="submit">
+              <span id="bulkSubmitLabel">Queue Bulk Scan</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
