@@ -4,6 +4,13 @@
 business emails from a domain. Data stays in your local MongoDB; only crawling/OSINT,
 SMTP verification probes, and (optionally) Google Gemini API calls go out to the internet.
 
+## Live Showcase & Repository
+
+- **GitHub repository:** https://github.com/zunni786/email-intelligence-engine
+- **Live showcase (Vercel):** https://email-intelligence-engine-omega.vercel.app
+
+The Vercel deployment is a static project showcase (landing page, real dashboard screenshots, API reference and setup guide). The scanner itself is local-first: it needs local MongoDB, Playwright Chromium, outbound SMTP port 25 and long-running background jobs, so run the engine on your own machine (or a container/VPS worker with `MONGO_URI` pointing at MongoDB Atlas).
+
 ## Features
 
 - **6-stage pipeline per domain**: deep crawl + PDFs -> OSINT (Wayback, crt.sh, subdomains, GitHub, dorking) -> Gemini AI analysis -> email permutation -> live SMTP verification -> MongoDB save.
